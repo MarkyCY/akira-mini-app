@@ -1,3 +1,11 @@
+# akira-mini-app
+
+Mini App de Telegram de Akira Senpai, mi bot con IA para comunidades. Es la interfaz web que se abre dentro de Telegram para gestionar el bot y acceder a sus funciones desde el chat.
+
+Construida con Next.js y TypeScript.
+
+---
+
 This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
 
 ## Getting Started
