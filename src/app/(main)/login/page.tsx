@@ -58,7 +58,7 @@ const LoginPage: React.FC = () => {
                     redirect: false,
                 });
 
-                if (result?.error && result?.status !== 200) {
+                if (result?.error || !result?.ok) {
                     setError(true);
                     setMsg("¡Inicio de sesión fallido!");
                 } else {
