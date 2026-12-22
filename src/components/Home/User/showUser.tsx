@@ -1,5 +1,5 @@
 'use client';
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { Badge } from "@/components/ui/badge"
 import { useTheme } from "next-themes";
 
@@ -101,12 +101,14 @@ export default function ShowUser({ user_id }: { user_id: number }) {
                     {/* Avatar y nombre */}
                     <div className="relative dark:bg-neutral-900 p-4 rounded-b-md">
                         <div className="flex flex-col items-center -mt-16 mb-4">
-                            <Avatar className="h-28 w-28 border-4 border-card shadow-lg">
-                                <AvatarImage src={userData.avatar || "/placeholder.svg"} alt={userData.username || "Avatar"} />
-                                <AvatarFallback className="text-2xl bg-primary text-primary-foreground">
-                                    {userData.username?.slice(0, 2).toUpperCase()}
-                                </AvatarFallback>
-                            </Avatar>
+                            <UserAvatar
+                                src={userData.avatar}
+                                name={userData.first_name || userData.username}
+                                userId={userData.user_id}
+                                alt={userData.username || userData.first_name || "Avatar"}
+                                className="h-28 w-28 border-4 border-card shadow-lg"
+                                fallbackClassName="text-4xl font-bold"
+                            />
 
                             <div className="text-center mt-4 mb-2">
                                 {userData.first_name && (<h1 className="text-2xl font-bold text-foreground">{userData.first_name}</h1>)}
