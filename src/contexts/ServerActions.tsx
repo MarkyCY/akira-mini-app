@@ -1,5 +1,8 @@
 "use server";
 
+import { createHmac } from "crypto";
+import { headers } from "next/headers";
+
 export const fetchUser = async (token: string) => {
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -26,33 +29,81 @@ export const fetchUser = async (token: string) => {
   }
 };
 
-export const login = async (user_id: number) => {
+function extractUserIdFromJwt(token: string): string | null {
+  try {
+    const [, payload] = token.split(".");
+    if (!payload) return null;
+    const decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return decoded?.sub ? String(decoded.sub) : null;
+  } catch {
+    return null;
+  }
+}
+
+export const getDevInitData = async (): Promise<string | null> => {
+  if (process.env.NODE_ENV !== "development") {
+    return null;
+  }
+
+  const botToken = process.env.BOT_TOKEN?.trim();
+  if (!botToken) {
+    return null;
+  }
+
+  const devUserId = Number(process.env.DEV_TELEGRAM_USER_ID || 873919300);
+  const authDate = Math.floor(Date.now() / 1000).toString();
+  const user = JSON.stringify({
+    id: devUserId,
+    first_name: "Dev",
+    username: "dev_user",
+  });
+
+  const params: Record<string, string> = {
+    auth_date: authDate,
+    query_id: "dev_query_id",
+    user,
+  };
+
+  const dataCheckString = Object.keys(params)
+    .sort()
+    .map((key) => `${key}=${params[key]}`)
+    .join("\n");
+
+  const secretKey = createHmac("sha256", "WebAppData").update(botToken).digest();
+  const hash = createHmac("sha256", secretKey).update(dataCheckString).digest("hex");
+
+  return new URLSearchParams({ ...params, hash }).toString();
+};
+
+export const login = async (initData: string) => {
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
-  const GLOBAL_PASS = process.env.GLOBAL_PASS;
   try {
     const response = await fetch(`${API_URL}/token`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
+        'Content-Type': 'application/json',
         'Accept': 'application/json',
       },
-      body: `grant_type=password&username=${user_id}&user_id=${user_id}&password=${GLOBAL_PASS}`,
+      body: JSON.stringify({ init_data: initData }),
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
+      const errorData = await response.json().catch(() => ({}));
       return { success: false, message: errorData.detail || 'Error en la autenticación' };
     }
 
     const data = await response.json();
-    return data.access_token;
+    const userId = extractUserIdFromJwt(data.access_token);
+    if (!userId) {
+      return { success: false, message: 'Token inválido recibido del servidor' };
+    }
+
+    return { success: true, accessToken: data.access_token as string, userId };
   } catch (error) {
     console.error('Error al iniciar sesión:', error);
     throw error;
   }
 };
-
-import { headers } from "next/headers";
 
 export const answerChatJoinRequest = async (
   queryId: string,

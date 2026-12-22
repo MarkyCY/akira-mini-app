@@ -1,68 +1,80 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { signIn } from "next-auth/react";
-import { useRouter } from 'next/navigation';
 import WebApp from '@twa-dev/sdk';
 import { MultiStepLoader as Loader } from "@/components/ui/multi-step-loading";
+import { getDevInitData } from "@/contexts/ServerActions";
 
 const LoginPage: React.FC = () => {
-    const [clientid, setClientid] = useState<number>();
-
     const [step, setStep] = useState(0);
     const [mesg, setMsg] = useState('Intentando iniciar sesión...');
     const [error, setError] = useState(false);
-    const router = useRouter();
+    const startedRef = useRef(false);
 
     useEffect(() => {
-        setStep(1);
-        if (typeof window !== "undefined") {
-            WebApp.ready();
-            const params = new URLSearchParams(WebApp.initData);
-            const userData = decodeURIComponent(params.get('user') || '');
-            const user = JSON.parse(userData);
-            const version = parseInt(WebApp.version)
+        if (startedRef.current || typeof window === "undefined") return;
+        startedRef.current = true;
 
-            if (version < 8) {
-                setError(true);
-                setMsg('Versión de Telegram obsoleta, actualiza Telegram');
-                return;
-            }
+        const authenticate = async () => {
+            setStep(1);
+            try {
+                WebApp.ready();
 
-            if (!user.username) {
-                setMsg('No tienes nombre de usuario');
-                return;
-            }
-            setClientid(user.id);
+                let initData = WebApp.initData;
 
-            // setClientid(873919300);
+                if (initData) {
+                    const params = new URLSearchParams(initData);
+                    const userData = params.get('user');
+                    const user = userData ? JSON.parse(userData) : null;
+                    const version = parseInt(WebApp.version, 10);
 
-            const handleComplete = async (clientid: number) => {
-              setStep(2);
-              try {
-                const result = await signIn("credentials", {
-                  userid: clientid,
-                  redirect: false, // Evita la redirección automática
-                });
-            
-                if (result?.error && result?.status != 200) {
-                  setError(true);
-                  setMsg("¡Inicio de sesión fallido!");
-                } else {
-                  setMsg("¡Inicio de sesión exitoso!");
-                  setStep(3); // 3️⃣ Autenticación exitosa, redirigiendo...
-                  window.location.replace("/");
+                    if (!Number.isNaN(version) && version < 8) {
+                        setError(true);
+                        setMsg('Versión de Telegram obsoleta, actualiza Telegram');
+                        return;
+                    }
+
+                    if (!user?.username) {
+                        setError(true);
+                        setMsg('No tienes nombre de usuario');
+                        return;
+                    }
+                } else if (process.env.NODE_ENV === "development") {
+                    const devInitData = await getDevInitData();
+                    if (devInitData) {
+                        initData = devInitData;
+                    }
                 }
-              } catch (error) {
+
+                if (!initData) {
+                    setError(true);
+                    setMsg('Abre la aplicación desde Telegram para iniciar sesión.');
+                    return;
+                }
+
+                setStep(2);
+                const result = await signIn("credentials", {
+                    initData,
+                    redirect: false,
+                });
+
+                if (result?.error && result?.status !== 200) {
+                    setError(true);
+                    setMsg("¡Inicio de sesión fallido!");
+                } else {
+                    setMsg("¡Inicio de sesión exitoso!");
+                    setStep(3);
+                    window.location.replace("/");
+                }
+            } catch (err) {
+                console.error(err);
                 setError(true);
                 setMsg("Ocurrió un error durante la autenticación.");
-              }
-            }
-
-            if (clientid) {
-                handleComplete(clientid)
             }
         };
-    }, [clientid, router]);
+
+        authenticate();
+    }, []);
     
 
   const loadingStates = [

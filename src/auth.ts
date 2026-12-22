@@ -7,18 +7,21 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     Credentials({
       name: 'Credenciales',
       credentials: {
-        userid: { type: "number" },
+        initData: { type: "text" },
       },
       async authorize(credentials) {
-        if (!credentials) return null;
-
-        const token = await login(Number(credentials.userid));
-
-        if (token.success === false) {
-          throw new Error('Invalid credentials')
-        } else {
-          return { id: credentials.userid as string, accessToken: token };
+        const initData = credentials?.initData;
+        if (typeof initData !== "string" || !initData.trim()) {
+          return null;
         }
+
+        const result = await login(initData);
+
+        if (!result.success || !result.accessToken || !result.userId) {
+          throw new Error(result.message || 'Invalid credentials');
+        }
+
+        return { id: result.userId, accessToken: result.accessToken };
       }
     })
   ],

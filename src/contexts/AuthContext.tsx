@@ -7,7 +7,7 @@ import { verifUser } from '@/components/tg/verifUser';
 
 interface AuthContextType {
   user: any;
-  login: (user_id: number) => Promise<{ success: boolean; message: string }>;
+  login: (initData: string) => Promise<{ success: boolean; message: string }>;
   logout: () => void;
 }
 
@@ -28,21 +28,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const login = async (user_id: number) => {
+  const login = async (initData: string) => {
     try {
-      if (user_id) {
-        const registered = await verifUser(user_id);
+      const params = new URLSearchParams(initData);
+      const rawUser = params.get('user');
+      const parsedUser = rawUser ? JSON.parse(rawUser) : null;
+      const userId = parsedUser?.id;
+
+      if (typeof userId === 'number') {
+        const registered = await verifUser(userId);
         if (registered.ok === false) {
           throw new Error("No eres miembro del grupo");
         }
-      } 
-      
-      const token = await serverLogin(user_id);
-      if (!token) {
-        throw new Error("Error en la autenticación");
       }
-      Cookies.set('token', token);
-      const userData = await fetchUser(token);
+
+      const result = await serverLogin(initData);
+      if (!result.success || !result.accessToken) {
+        throw new Error(result.message || "Error en la autenticación");
+      }
+      Cookies.set('token', result.accessToken);
+      const userData = await fetchUser(result.accessToken);
       setUser(userData);
       return { success: true, message: 'Autenticación exitosa' };
     } catch (error: any) {
