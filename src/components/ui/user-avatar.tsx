@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 
@@ -13,6 +14,44 @@ const AVATAR_GRADIENTS = [
   'bg-gradient-to-br from-fuchsia-500 to-pink-500',
   'bg-gradient-to-br from-pink-400 to-rose-500',
 ];
+
+const avatarStatusCache = new Map<string, boolean>();
+const pendingChecks = new Map<string, Promise<boolean>>();
+
+function isImgbbUrl(url: string): boolean {
+  try {
+    const { hostname } = new URL(url);
+    return hostname === 'ibb.co' || hostname.endsWith('.ibb.co');
+  } catch {
+    return false;
+  }
+}
+
+function checkImageExists(url: string): Promise<boolean> {
+  if (avatarStatusCache.has(url)) {
+    return Promise.resolve(avatarStatusCache.get(url)!);
+  }
+  if (pendingChecks.has(url)) {
+    return pendingChecks.get(url)!;
+  }
+
+  const promise = fetch(url, { method: 'HEAD', referrerPolicy: 'no-referrer' })
+    .then((res) => {
+      const ok = res.ok;
+      avatarStatusCache.set(url, ok);
+      return ok;
+    })
+    .catch(() => {
+      avatarStatusCache.set(url, false);
+      return false;
+    })
+    .finally(() => {
+      pendingChecks.delete(url);
+    });
+
+  pendingChecks.set(url, promise);
+  return promise;
+}
 
 function stripInvisibleChars(text: string): string {
   return Array.from(text)
@@ -69,11 +108,48 @@ export function UserAvatar({
 }: UserAvatarProps) {
   const initial = getUserInitial(name);
   const gradient = getAvatarGradient(userId ?? name);
-  const validSrc = src && src.trim().length > 0 ? src : undefined;
+  const validSrc = src && src.trim().length > 0 ? src.trim() : undefined;
+  const needsCheck = Boolean(validSrc && isImgbbUrl(validSrc));
+
+  const [canShowImage, setCanShowImage] = useState<boolean>(() => {
+    if (!validSrc) return false;
+    if (!needsCheck) return true;
+    return avatarStatusCache.get(validSrc) === true;
+  });
+
+  useEffect(() => {
+    if (!validSrc) {
+      setCanShowImage(false);
+      return;
+    }
+
+    if (!isImgbbUrl(validSrc)) {
+      setCanShowImage(true);
+      return;
+    }
+
+    if (avatarStatusCache.has(validSrc)) {
+      setCanShowImage(avatarStatusCache.get(validSrc)!);
+      return;
+    }
+
+    let cancelled = false;
+    setCanShowImage(false);
+
+    checkImageExists(validSrc).then((ok) => {
+      if (!cancelled) {
+        setCanShowImage(ok);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [validSrc]);
 
   return (
     <Avatar className={cn('shrink-0', className)}>
-      {validSrc && (
+      {validSrc && canShowImage && (
         <AvatarImage
           src={validSrc}
           alt={alt || name || String(userId ?? 'Avatar')}
