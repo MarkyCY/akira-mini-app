@@ -650,7 +650,7 @@ export default function DragAndDropPerfil() {
       {/* Los iconos ahora se muestran en el menú desplegable */}
 
       <div className="flex flex-col items-start gap-4">
-      <Backlight blur={20} className="w-full">
+      <Backlight blur={10} className="w-full">
         {isLoading ? (<div
           ref={perfilRef}
           className="relative touch-none w-full justify-center items-center"
