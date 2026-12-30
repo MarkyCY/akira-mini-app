@@ -52,6 +52,16 @@ export default function DragAndDropPerfil() {
   });
 
   // Definición de tutoriales disponibles
+  const activeDriverRef = useRef<ReturnType<typeof driver> | null>(null);
+
+  const startDriver = (driverObj: ReturnType<typeof driver>) => {
+    if (activeDriverRef.current?.isActive()) {
+      activeDriverRef.current.destroy();
+    }
+    activeDriverRef.current = driverObj;
+    driverObj.drive();
+  };
+
   const tutorialsConfig = {
     mainDriver: {
       id: 'mainDriver',
@@ -61,54 +71,83 @@ export default function DragAndDropPerfil() {
           steps: [
             {
               popover: {
-                title: 'Tarjetas de Perfil',
-                description: 'A continuación, vamos a crear tu tarjeta de perfil personalizable. Puedes cambiar el fondo y agregar tus iconos favoritos en ella para lucir a tus amigos.',
+                title: 'Tarjeta Personalizable',
+                description: 'Te guiamos paso a paso para personalizar tu tarjeta de perfil. Primero buscarás un anime y luego podrás cambiar el fondo y añadir iconos.',
                 nextBtnText: 'Siguiente',
                 prevBtnText: 'Anterior',
               }
             },
             {
               element: '#draw-card', popover: {
-                title: 'Tarjeta',
-                description: 'Esta es tu tarjeta de perfil, con la que podrás interactuar para personalizarla a tu gusto.',
+                title: 'Tu tarjeta',
+                description: 'Aquí verás en tiempo real cómo va quedando tu tarjeta de perfil. También podrás mover, redimensionar y eliminar los iconos que agregues.',
                 nextBtnText: 'Siguiente',
                 prevBtnText: 'Anterior',
               }
             },
             {
+              element: '.save-icon', popover: {
+                title: 'Guardado automático',
+                description: 'Tus cambios se guardan automáticamente. Si el icono parpadea, está guardando y es mejor no salir. Cuando esté en verde, ya es seguro salir.',
+                prevBtnText: 'Anterior',
+                nextBtnText: 'Siguiente',
+              }
+            },
+            {
+              element: '#anime-search', popover: {
+                title: 'Paso 1: Busca un anime',
+                description: 'Escribe el nombre de un anime y elige una opción de la lista para cargar sus fondos e iconos.',
+                prevBtnText: 'Anterior',
+                doneBtnText: 'Entendido'
+              }
+            },
+          ],
+          onHighlightStarted: () => setIsDriverActive(true),
+          onDeselected: () => setIsDriverActive(false),
+          onDestroyed: () => {
+            setIsDriverActive(false);
+            markTutorialAsViewed('mainDriver');
+          }
+        });
+      }
+    },
+    animeControlsDriver: {
+      id: 'animeControlsDriver',
+      createDriver: () => {
+        return driver({
+          showProgress: true,
+          steps: [
+            {
               element: '#change-background', popover: {
-                title: 'Botón de Cambio de Fondo',
-                description: 'Este botón te permite cambiar el fondo de la tarjeta de perfil. Puedes elegir de una lista de fondos.',
+                title: 'Paso 2: Cambia el fondo',
+                description: 'Pulsa "Fondos" para ver y elegir una imagen de fondo del anime seleccionado.',
                 nextBtnText: 'Siguiente',
                 prevBtnText: 'Anterior',
               }
             },
             {
               element: '#show-icons', popover: {
-                title: 'Botón de seleción de Iconos',
-                description: 'Este botón te permite seleccionar los iconos que quieras añadir a tu tarjeta de perfil. Puedes elegir de una lista larga de iconos y logos.',
+                title: 'Paso 3: Añade iconos',
+                description: 'Pulsa "Iconos" para explorar los logos e iconos disponibles de este anime y agregarlos a tu tarjeta.',
                 prevBtnText: 'Anterior',
                 nextBtnText: 'Siguiente',
               }
             },
             {
-              element: '.save-icon', popover: {
-                title: 'Icono de Guardado',
-                description: 'Este icono indica el estado de tu tarjeta de perfil. Si está brillando intermitentemente es porque está guardando y no es recomendado salir. Si está en verde está guardado y es seguro salir.',
+              element: '#clear-anime', popover: {
+                title: 'Cambiar de anime',
+                description: 'Usa este botón si quieres volver al buscador y elegir otro anime.',
                 prevBtnText: 'Anterior',
-                nextBtnText: 'Siguiente',
-              }
-            },
-            {
-              element: '#card-buttons', popover: {
-                title: 'Sigamos con la guía',
-                description: 'Abre cualquier menú para continuar con la explicación.',
-                prevBtnText: 'Anterior',
-                doneBtnText: 'Finalizar'
+                doneBtnText: 'Entendido'
               }
             },
           ],
-          onDestroyed: () => markTutorialAsViewed('mainDriver')
+          onHighlightStarted: () => setIsDriverActive(true),
+          onDeselected: () => setIsDriverActive(false),
+          onDestroyed: () => {
+            setIsDriverActive(false);
+            markTutorialAsViewed('animeControlsDriver');
+          }
         });
       }
     },
@@ -121,15 +160,15 @@ export default function DragAndDropPerfil() {
             {
               element: '#background-list', popover: {
                 title: 'Lista de fondos',
-                description: 'Mira aquí tienes todos los fondos que puedes elegir para tu tarjeta de perfil.',
+                description: 'Aquí tienes los fondos disponibles del anime. Desliza horizontalmente para ver todas las opciones.',
                 nextBtnText: 'Siguiente',
                 prevBtnText: 'Anterior',
               }
             },
             {
               element: '#background-list .background-img:nth-child(1)', popover: {
-                title: 'Selecciona un fondo',
-                description: 'Selecciona cualquier fondo que quieras tocando el que más te guste.',
+                title: 'Elige un fondo',
+                description: 'Toca cualquier imagen para aplicarla al instante como fondo de tu tarjeta.',
                 prevBtnText: 'Anterior',
                 doneBtnText: 'Finalizar'
               }
@@ -153,15 +192,15 @@ export default function DragAndDropPerfil() {
             {
               element: '#icons-list-father', popover: {
                 title: 'Lista de iconos',
-                description: 'Estos son todos los iconos que puedes elegir para tu tarjeta de perfil, siempre estarán limitados aunque si eres premium será mayor el límite.',
+                description: `Estos son los iconos disponibles de este anime. Puedes añadir hasta ${MAX_ITEMS} elementos en tu tarjeta (sin repetir el mismo icono).`,
                 nextBtnText: 'Siguiente',
                 prevBtnText: 'Anterior',
               }
             },
             {
-              element: '#icons-list .pack-name:nth-child(1) .icon-img:nth-child(1)', popover: {
-                title: 'Selecciona un icono',
-                description: 'Selecciona un icono tocandolo y te enseño como manipularlo.',
+              element: '#icons-list > div:nth-child(1) .icon-img', popover: {
+                title: 'Añade un icono',
+                description: 'Toca un icono para colocarlo en la tarjeta y te enseñamos cómo ajustarlo.',
                 prevBtnText: 'Anterior',
                 doneBtnText: 'Finalizar'
               }
@@ -178,22 +217,33 @@ export default function DragAndDropPerfil() {
     },
     dragIcnDriver: {
       id: 'dragIcnDriver',
-      createDriver: () => {
+      createDriver: (itemId?: string) => {
+        const selector = itemId
+          ? `[data-perfil-item="${itemId}"] .icon-dragger`
+          : '[data-perfil-item] .icon-dragger';
         return driver({
           showProgress: true,
           steps: [
             {
-              element: '.react-draggable .icon-dragger:nth-child(1)', popover: {
-                title: 'Movimiento',
-                description: 'Puedes mover el icono sosteniendolo y arrastrandolo hacia lo posición deseada.',
+              element: selector, popover: {
+                title: 'Mover el icono',
+                description: 'Mantén presionado y arrastra el icono para colocarlo donde quieras dentro de la tarjeta.',
                 nextBtnText: 'Siguiente',
                 prevBtnText: 'Anterior',
               }
             },
             {
-              element: '.react-draggable .icon-dragger:nth-child(1)', popover: {
+              element: selector, popover: {
+                title: 'Cambiar el tamaño',
+                description: 'Toca el icono para seleccionarlo (verás un borde punteado) y arrastra sus bordes o esquinas para ajustar su tamaño.',
+                nextBtnText: 'Siguiente',
+                prevBtnText: 'Anterior',
+              }
+            },
+            {
+              element: selector, popover: {
                 title: 'Eliminar',
-                description: 'Para quitarlo basta con darle doble toque rápidamente.',
+                description: 'Si quieres quitarlo, haz doble clic o doble toque rápido sobre el icono.',
                 prevBtnText: 'Anterior',
                 doneBtnText: 'Finalizar'
               }
@@ -246,9 +296,10 @@ export default function DragAndDropPerfil() {
 
   // Funciones para crear drivers dinámicamente cuando sean necesarios
   const createMainDriver = () => tutorialsConfig.mainDriver.createDriver();
+  const createAnimeControlsDriver = () => tutorialsConfig.animeControlsDriver.createDriver();
   const createBackgroundDriver = () => tutorialsConfig.backgroundDriver.createDriver();
   const createIconsDriver = () => tutorialsConfig.iconsDriver.createDriver();
-  const createDragIcn = () => tutorialsConfig.dragIcnDriver.createDriver();
+  const createDragIcn = (itemId?: string) => tutorialsConfig.dragIcnDriver.createDriver(itemId);
 
 
   // Obtener token
@@ -370,6 +421,11 @@ export default function DragAndDropPerfil() {
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
+      // No cerrar menús ni deseleccionar cuando se interactúa con el tutorial (driver.js)
+      if (target.closest('.driver-popover, .driver-overlay')) {
+        return;
+      }
+
       if (!target.closest('[data-perfil-item]')) {
         setSelectedItemId(null);
       }
@@ -399,20 +455,57 @@ export default function DragAndDropPerfil() {
     };
   }, [showBackgroundMenu, showIconsMenu, showSearchDropdown]);
 
-  // Efecto para inicializar y mostrar tutoriales automáticamente
+  // Efecto para inicializar y mostrar el tutorial principal cuando la tarjeta haya cargado
   useEffect(() => {
-    if (!tutorialsInitialized && typeof window !== 'undefined') {
-      setTutorialsInitialized(true);
+    if (isLoading || tutorialsInitialized || typeof window === 'undefined') return;
 
-      // Mostrar el tutorial principal automáticamente si no ha sido visto
-      if (!isTutorialViewed('mainDriver')) {
-        setTimeout(() => {
-          const driverObj = createMainDriver();
-          driverObj.drive();
-        }, 1000); // Pequeño retraso para asegurar que la UI esté cargada
-      }
+    // Mostrar el tutorial principal automáticamente si no ha sido visto
+    if (!isTutorialViewed('mainDriver') && !selectedAnime) {
+      const timer = setTimeout(() => {
+        setTutorialsInitialized(true);
+        startDriver(createMainDriver());
+      }, 500);
+      return () => clearTimeout(timer);
     }
-  }, [tutorialsInitialized]);
+
+    setTutorialsInitialized(true);
+  }, [isLoading, tutorialsInitialized, selectedAnime]);
+
+  // Efecto para mostrar los controles del anime seleccionado
+  useEffect(() => {
+    if (selectedAnime && !isTutorialViewed('animeControlsDriver')) {
+      const timer = setTimeout(() => {
+        if (document.querySelector('#change-background')) {
+          startDriver(createAnimeControlsDriver());
+        }
+      }, 200);
+      return () => clearTimeout(timer);
+    }
+  }, [selectedAnime]);
+
+  // Efecto para mostrar el tutorial de fondos al abrir el menú
+  useEffect(() => {
+    if (showBackgroundMenu && selectedAnime && animeBackgrounds.length > 0 && !isTutorialViewed('backgroundDriver')) {
+      const timer = setTimeout(() => {
+        if (document.querySelector('#background-list .background-img')) {
+          startDriver(createBackgroundDriver());
+        }
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [showBackgroundMenu, selectedAnime, animeBackgrounds.length]);
+
+  // Efecto para mostrar el tutorial de iconos al abrir el menú
+  useEffect(() => {
+    if (showIconsMenu && selectedAnime && animeIcons.length > 0 && !isTutorialViewed('iconsDriver')) {
+      const timer = setTimeout(() => {
+        if (document.querySelector('#icons-list > div:nth-child(1) .icon-img')) {
+          startDriver(createIconsDriver());
+        }
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [showIconsMenu, selectedAnime, animeIcons.length]);
 
   useEffect(() => {
     const stored = Cookies.get("perfilItems");
@@ -794,7 +887,7 @@ export default function DragAndDropPerfil() {
       <div id="card-buttons" className="relative flex flex-col gap-2">
         {/* Input de búsqueda - solo visible cuando no hay anime seleccionado */}
         {!selectedAnime && (
-          <div className="relative" ref={searchInputRef}>
+          <div id="anime-search" className="relative" ref={searchInputRef}>
             <input
               type="text"
               value={searchQuery}
@@ -859,6 +952,7 @@ export default function DragAndDropPerfil() {
               Iconos
             </button>
             <button
+              id="clear-anime"
               onClick={handleClearSearch}
               className="p-2 w-20 bg-neutral-200/10 border border-neutral-500/25 rounded-lg text-neutral-700 dark:text-neutral-100"
             >
@@ -954,12 +1048,12 @@ export default function DragAndDropPerfil() {
                         const newItems = [...perfilItems, newItem];
                         console.log("Agregando nuevo item:", newItem);
                         setPerfilItems(newItems);
+                        setSelectedItemId(id);
 
                         if (!isTutorialViewed('dragIcnDriver')) {
                           setTimeout(() => {
-                            const driverDrag = createDragIcn();
-                            driverDrag.drive();
-                          }, 100);
+                            startDriver(createDragIcn(id));
+                          }, 150);
                         }
                       }}
                       className={`max-h-full max-w-full cursor-pointer rounded-md object-contain ${isMaxed ? "opacity-30 pointer-events-none" : ""} icon-img`}
