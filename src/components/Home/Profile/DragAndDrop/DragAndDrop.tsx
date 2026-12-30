@@ -998,31 +998,15 @@ export default function DragAndDropPerfil() {
                       animeResults.map((anime) => (
                         <div
                           key={anime.id}
-                          className="flex items-center gap-3 p-2.5 cursor-pointer hover:bg-neutral-100 dark:hover:bg-white/5 transition-colors"
+                          className="flex items-center justify-between gap-3 px-3 py-2.5 cursor-pointer hover:bg-neutral-100 dark:hover:bg-white/5 transition-colors"
                           onClick={() => handleSelectAnime(anime)}
                         >
-                          {anime.poster ? (
-                            <Image
-                              src={anime.poster}
-                              alt={anime.title}
-                              width={32}
-                              height={48}
-                              className="w-8 h-12 object-cover rounded shrink-0 ring-1 ring-black/10 dark:ring-white/10"
-                              unoptimized
-                            />
-                          ) : (
-                            <div className="w-8 h-12 rounded bg-neutral-200 dark:bg-neutral-800 flex items-center justify-center shrink-0">
-                              <ImageIcon className="w-3.5 h-3.5 text-neutral-400" />
-                            </div>
-                          )}
-                          <div className="flex flex-col min-w-0 flex-1">
-                            <span className="text-sm font-medium text-neutral-800 dark:text-neutral-100 truncate">
-                              {anime.title}
-                            </span>
-                            <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                              {anime.image_count} recursos
-                            </span>
-                          </div>
+                          <span className="text-sm font-medium text-neutral-800 dark:text-neutral-100 truncate">
+                            {anime.title}
+                          </span>
+                          <span className="text-[11px] text-neutral-500 dark:text-neutral-400 shrink-0">
+                            {anime.image_count} recursos
+                          </span>
                         </div>
                       ))
                     ) : (
@@ -1040,17 +1024,7 @@ export default function DragAndDropPerfil() {
         {/* Botones Fondos e Iconos - visibles cuando hay anime seleccionado */}
         {selectedAnime && (
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-neutral-100/70 dark:bg-white/5 border border-black/5 dark:border-white/5">
-              {selectedAnime.poster && (
-                <Image
-                  src={selectedAnime.poster}
-                  alt={selectedAnime.title}
-                  width={20}
-                  height={28}
-                  className="w-5 h-7 object-cover rounded-sm shrink-0"
-                  unoptimized
-                />
-              )}
+            <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-neutral-100/70 dark:bg-white/5 border border-black/5 dark:border-white/5">
               <span className="text-xs font-medium text-neutral-700 dark:text-neutral-200 truncate flex-1">
                 {selectedAnime.title}
               </span>
