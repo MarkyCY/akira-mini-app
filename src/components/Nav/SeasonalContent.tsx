@@ -99,51 +99,62 @@ export default function ShopContent() {
             </div>
             <SeasonButton selected={selected} setSelected={changeSeason} setAge={changeAge} />
             <div className="grid grid-cols-2 items-start gap-3">
-                {seasonData.map((anime, index) => (
-                    <BlurFade delay={0.1} duration={0.50} inView key={anime.id} className="flex rounded-sm group flex-col relative overflow-hidden text-foreground box-border bg-content1 outline-none z-10 outline-2 outline-focus outline-offset-2 shadow-lg rounded-large transition-transform-background motion-reduce:transition-none w-full h-[300px]">
-                        {/* Encabezado */}
-                        <div className="flex p-3 w-full justify-start shrink-0 overflow-inherit color-inherit subpixel-antialiased rounded-t-large absolute z-20 top-1 flex-col items-start">
-                            <h4 className="text-white/90 font-medium text-base [text-shadow:_0_1px_1px_rgb(0_0_0_/_100%)]">
-                                {anime.title.romaji || anime.title.english || anime.title.native}
-                            </h4>
-                        </div>
+                {seasonData.map((anime) => {
+                    const title = anime.title.romaji || anime.title.english || anime.title.native;
+                    return (
+                        <BlurFade
+                            delay={0.05}
+                            duration={0.45}
+                            inView
+                            key={anime.id}
+                            className="group relative flex flex-col overflow-hidden rounded-2xl bg-neutral-200 dark:bg-neutral-900 shadow-sm w-full aspect-[2/3]"
+                        >
+                            {/* Imagen de fondo */}
+                            <Image
+                                src={anime.coverImage.large}
+                                alt={title}
+                                fill
+                                className="object-cover transition-transform duration-300 group-hover:scale-105"
+                                sizes="(max-width: 460px) 50vw, 200px"
+                            />
 
-                        {/* Imagen de fondo */}
-                        <Image
-                            src={anime.coverImage.large}
-                            alt={anime.title.romaji || anime.title.english || anime.title.native}
-                            className="relative shadow-black/5 shadow-none transition-transform-opacity motion-reduce:transition-none !duration-300 rounded-large z-0 w-full h-full object-cover"
-                            width={200}
-                            height={300}
-                            
-                        />
+                            {/* Gradiente inferior para legibilidad */}
+                            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/95 via-black/70 to-transparent z-10" />
 
-                        {/* Overlay para contenido adulto */}
-                        {anime.isAdult && (
-                            <div className="absolute px-1 inset-0 ring-1 ring-inset ring-black/10 rounded-lg z-30 backdrop-blur-md flex items-center justify-center">
-                                <p className="text-xs text-white/80 rounded-md bg-black/30 px-2 py-1 backdrop-blur-sm animate-float">
-                                    Contenido para adultos
+                            {/* Overlay para contenido adulto */}
+                            {anime.isAdult && (
+                                <div className="absolute inset-0 z-30 backdrop-blur-md bg-black/30 flex items-center justify-center p-2">
+                                    <span className="text-[11px] font-medium text-white rounded-full bg-black/50 px-2.5 py-1 backdrop-blur-sm">
+                                        +18
+                                    </span>
+                                </div>
+                            )}
+
+                            {/* Título y fecha */}
+                            <div className="relative mt-auto z-20 p-2.5 flex flex-col gap-1">
+                                <h4 className="text-white font-semibold text-sm leading-snug line-clamp-2 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
+                                    {title}
+                                </h4>
+                                <p className="text-[11px] font-medium text-neutral-200 line-clamp-1 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                                    {formatStartDate(anime.startDate)}
                                 </p>
                             </div>
-                        )}
-
-                        {/* Pie de tarjeta */}
-                        <div className="p-1 h-auto flex w-full items-center justify-center overflow-hidden color-inherit subpixel-antialiased rounded-b-large backdrop-blur backdrop-saturate-150 absolute bg-black/40 bottom-0 z-20 border-t-1 border-default-600 dark:border-default-100">
-                            <div className="flex flex-grow gap-2 items-center">
-                                <div className="flex flex-col">
-                                    <p className="text-xs text-white/80 line-clamp-1">
-                                        {formatStartDate(anime.startDate)}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </BlurFade>
-                ))}
+                        </BlurFade>
+                    );
+                })}
             </div>
-            
-            {loading && (
+
+            {loading && seasonData.length === 0 && (
+                <div className="grid grid-cols-2 gap-3 animate-pulse">
+                    {[0, 1, 2, 3].map((i) => (
+                        <div key={i} className="aspect-[2/3] w-full rounded-2xl bg-neutral-200/80 dark:bg-neutral-800/70" />
+                    ))}
+                </div>
+            )}
+
+            {loading && seasonData.length > 0 && (
                 <div>
-                    <OtakuLoadIcon color={theme === "dark" ? "#ea527d" : "#b50638"} className="w-full size-40 p-5" />
+                    <OtakuLoadIcon color={theme === "dark" ? "#ea527d" : "#b50638"} className="w-full size-36 p-4" />
                 </div>
             )}
             <div id="scroll-anchor" style={{ height: "1px" }}></div>

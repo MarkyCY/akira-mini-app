@@ -11,10 +11,8 @@ export default async function UserPage({ params }: PageProps) {
     const userIdNumber = Number(user_id);
 
     return (
-        <div className="w-full h-auto max-w-sm bg-white rounded-lg dark:bg-neutral-950">
-            <div className="w-full max-w-2xl">
-                <ShowUser user_id={userIdNumber} />
-            </div>
+        <div className="w-full h-auto max-w-sm mx-auto">
+            <ShowUser user_id={userIdNumber} />
         </div>
     );
 }

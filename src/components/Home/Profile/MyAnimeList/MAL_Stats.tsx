@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import Cookies from 'js-cookie';
 import { getMALStats } from './getMALStats';
+import { Cake, RotateCcw, Star } from 'lucide-react';
 
 import { MalUser } from '@/lib/MyAnimeList';
 import BlurFade from '../../../magicui/blur-fade';
@@ -34,82 +35,132 @@ export default function MAL_Stats() {
     }, [mal_token, mal_refresh_token, setStats]);
 
     return (
-        <BlurFade delay={0} duration={0.50} inView className="w-full h-auto max-w-sm flex flex-col p-4 bg-white border border-gray-200 rounded-lg shadow sm:p-6 dark:bg-neutral-900 dark:border-neutral-900">
-            <h1 className='text-xl font-bold pb-5'>Estadísticas de MyAnimeList</h1>
-            {stats && stats.anime_statistics ? (
-                <>
-                    <div className="grid grid-cols-2 border-b border-gray-200 pb-4 dark:border-neutral-600/50">
-                        <div>
-                            <p className="text-sm font-normal text-gray-600 dark:text-gray-300">
-                                <span className="font-medium">{stats.name}</span>
-                            </p>
-                            <p className="text-xs font-normal text-gray-400 dark:text-neutral-500">Nombre de usuario</p>
+        <BlurFade
+            delay={0}
+            duration={0.50}
+            inView
+            className="w-full h-auto max-w-sm flex flex-col gap-4 p-4 sm:p-5 bg-white border border-black/10 rounded-2xl shadow-sm dark:bg-neutral-900 dark:border-white/10"
+        >
+            <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                    <h5 className="text-base font-semibold tracking-tight text-gray-900 md:text-lg dark:text-white truncate">
+                        {stats?.name || 'Estadísticas'}
+                    </h5>
+                    {stats?.birthday && (
+                        <span className="inline-flex items-center gap-1 text-[11px] text-neutral-500 dark:text-neutral-400">
+                            <Cake className="w-3 h-3" />
+                            <span>{stats.birthday}</span>
+                        </span>
+                    )}
+                </div>
+                <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide bg-[#2E51A2]/10 text-[#2E51A2] dark:bg-[#2E51A2]/25 dark:text-sky-300 border border-[#2E51A2]/20">
+                    MyAnimeList
+                </span>
+            </div>
+
+            {stats && stats.anime_statistics ? (() => {
+                const s = stats.anime_statistics;
+                const statusRows = [
+                    { label: 'Viendo', value: s.num_items_watching ?? 0, barClass: 'bg-emerald-500', dotClass: 'bg-emerald-500' },
+                    { label: 'Completados', value: s.num_items_completed ?? 0, barClass: 'bg-sky-500', dotClass: 'bg-sky-500' },
+                    { label: 'En espera', value: s.num_items_on_hold ?? 0, barClass: 'bg-amber-400', dotClass: 'bg-amber-400' },
+                    { label: 'Abandonados', value: s.num_items_dropped ?? 0, barClass: 'bg-rose-500', dotClass: 'bg-rose-500' },
+                    { label: 'Planeados', value: s.num_items_plan_to_watch ?? 0, barClass: 'bg-neutral-400 dark:bg-neutral-500', dotClass: 'bg-neutral-400 dark:bg-neutral-500' },
+                ];
+                const total = statusRows.reduce((acc, row) => acc + row.value, 0);
+                const rewatched = s.num_times_rewatched ?? 0;
+
+                return (
+                    <>
+                        {/* KPIs principales */}
+                        <div className="grid grid-cols-3 gap-2">
+                            <div className="flex flex-col gap-0.5 rounded-xl bg-neutral-100/80 dark:bg-white/5 border border-black/5 dark:border-white/5 px-3 py-2.5">
+                                <span className="text-lg font-bold tracking-tight text-neutral-900 dark:text-white leading-tight">
+                                    {s.num_items}
+                                </span>
+                                <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                                    Animes
+                                </span>
+                            </div>
+                            <div className="flex flex-col gap-0.5 rounded-xl bg-neutral-100/80 dark:bg-white/5 border border-black/5 dark:border-white/5 px-3 py-2.5">
+                                <span className="text-lg font-bold tracking-tight text-neutral-900 dark:text-white leading-tight">
+                                    {s.num_episodes}
+                                </span>
+                                <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                                    Episodios
+                                </span>
+                            </div>
+                            <div className="flex flex-col gap-0.5 rounded-xl bg-neutral-100/80 dark:bg-white/5 border border-black/5 dark:border-white/5 px-3 py-2.5">
+                                <span className="inline-flex items-center gap-1 text-lg font-bold tracking-tight text-neutral-900 dark:text-white leading-tight">
+                                    <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                                    {s.mean_score}
+                                </span>
+                                <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                                    Puntuación
+                                </span>
+                            </div>
                         </div>
-                        <div>
-                            <p className="text-sm font-normal text-gray-600 dark:text-gray-300">
-                                <span className="font-medium">{stats.birthday}</span>
-                            </p>
-                            <p className="text-xs font-normal text-gray-400 dark:text-neutral-500">Cumpleaños</p>
-                        </div>
+
+                        {/* Barra de distribución por estado */}
+                        {total > 0 && (
+                            <div className="flex flex-col gap-2.5">
+                                <div className="flex h-2 w-full overflow-hidden rounded-full bg-neutral-200/70 dark:bg-white/10">
+                                    {statusRows.map((row) =>
+                                        row.value > 0 ? (
+                                            <div
+                                                key={row.label}
+                                                className={`${row.barClass} h-full transition-all`}
+                                                style={{ width: `${(row.value / total) * 100}%` }}
+                                                title={`${row.label}: ${row.value}`}
+                                            />
+                                        ) : null
+                                    )}
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                                    {statusRows.map((row) => (
+                                        <div key={row.label} className="flex items-center justify-between text-xs">
+                                            <span className="inline-flex items-center gap-1.5 text-neutral-600 dark:text-neutral-400">
+                                                <span className={`size-2 rounded-full ${row.dotClass}`} />
+                                                <span>{row.label}</span>
+                                            </span>
+                                            <span className="font-semibold text-neutral-800 dark:text-neutral-200 tabular-nums">
+                                                {row.value}
+                                            </span>
+                                        </div>
+                                    ))}
+                                    {rewatched > 0 && (
+                                        <div className="flex items-center justify-between text-xs">
+                                            <span className="inline-flex items-center gap-1.5 text-neutral-600 dark:text-neutral-400">
+                                                <RotateCcw className="w-2.5 h-2.5" />
+                                                <span>Repeticiones</span>
+                                            </span>
+                                            <span className="font-semibold text-neutral-800 dark:text-neutral-200 tabular-nums">
+                                                {rewatched}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </>
+                );
+            })() : (
+                <div className="flex flex-col gap-3 animate-pulse">
+                    <div className="grid grid-cols-3 gap-2">
+                        <div className="h-14 rounded-xl bg-neutral-200/70 dark:bg-white/5" />
+                        <div className="h-14 rounded-xl bg-neutral-200/70 dark:bg-white/5" />
+                        <div className="h-14 rounded-xl bg-neutral-200/70 dark:bg-white/5" />
                     </div>
-                    <div className="grid grid-cols-3 gap-4 pt-4">
-                        <div>
-                            <p className="text-sm font-normal text-gray-600 dark:text-gray-300">
-                                <span className="font-medium">{stats.anime_statistics.num_items_watching}</span>
-                            </p>
-                            <p className="text-xs font-normal text-gray-400 dark:text-neutral-500">Viendo ahora</p>
-                        </div>
-                        <div>
-                            <p className="text-sm font-normal text-gray-600 dark:text-gray-300">
-                                <span className="font-medium">{stats.anime_statistics.num_items}</span>
-                            </p>
-                            <p className="text-xs font-normal text-gray-400 dark:text-neutral-500">Animes vistos</p>
-                        </div>
-                        <div>
-                            <p className="text-sm font-normal text-gray-600 dark:text-gray-300">
-                                <span className="font-medium">{stats.anime_statistics.mean_score}</span>
-                            </p>
-                            <p className="text-xs font-normal text-gray-400 dark:text-neutral-500">Puntuacion</p>
-                        </div>
-                        <div>
-                            <p className="text-sm font-normal text-gray-600 dark:text-gray-300">
-                                <span className="font-medium">{stats.anime_statistics.num_items_completed}</span>
-                            </p>
-                            <p className="text-xs font-normal text-gray-400 dark:text-neutral-500">Completados</p>
-                        </div>
-                        <div>
-                            <p className="text-sm font-normal text-gray-600 dark:text-gray-300">
-                                <span className="font-medium">{stats.anime_statistics.num_episodes}</span>
-                            </p>
-                            <p className="text-xs font-normal text-gray-400 dark:text-neutral-500">Episodios</p>
-                        </div>
-                        <div>
-                            <p className="text-sm font-normal text-gray-600 dark:text-gray-300">
-                                <span className="font-medium">{stats.anime_statistics.num_times_rewatched}</span>
-                            </p>
-                            <p className="text-xs font-normal text-gray-400 dark:text-neutral-500">Repeticiones</p>
-                        </div>
-                        <div>
-                            <p className="text-sm font-normal text-gray-600 dark:text-gray-300">
-                                <span className="font-medium">{stats.anime_statistics.num_items_plan_to_watch}</span>
-                            </p>
-                            <p className="text-xs font-normal text-gray-400 dark:text-neutral-500">Planeados</p>
-                        </div>
-                        <div>
-                            <p className="text-sm font-normal text-gray-600 dark:text-gray-300">
-                                <span className="font-medium">{stats.anime_statistics.num_items_on_hold}</span>
-                            </p>
-                            <p className="text-xs font-normal text-gray-400 dark:text-neutral-500">En espera</p>
-                        </div>
-                        <div>
-                            <p className="text-sm font-normal text-gray-600 dark:text-gray-300">
-                                <span className="font-medium">{stats.anime_statistics.num_items_dropped}</span>
-                            </p>
-                            <p className="text-xs font-normal text-gray-400 dark:text-neutral-500">Abandonado</p>
-                        </div>
+                    <div className="h-2 w-full rounded-full bg-neutral-200/70 dark:bg-white/5" />
+                    <div className="grid grid-cols-2 gap-2">
+                        <div className="h-3.5 rounded bg-neutral-200/70 dark:bg-white/5" />
+                        <div className="h-3.5 rounded bg-neutral-200/70 dark:bg-white/5" />
+                        <div className="h-3.5 rounded bg-neutral-200/70 dark:bg-white/5" />
+                        <div className="h-3.5 rounded bg-neutral-200/70 dark:bg-white/5" />
                     </div>
-                </>
-            ) : <p className='text-sm text-center font-normal text-gray-500 dark:text-gray-400'>Cargando...</p>}
+                </div>
+            )}
         </BlurFade>
     )
 }
