@@ -301,6 +301,16 @@ export default function DragAndDropPerfil() {
   const createIconsDriver = () => tutorialsConfig.iconsDriver.createDriver();
   const createDragIcn = (itemId?: string) => tutorialsConfig.dragIcnDriver.createDriver(itemId);
 
+  const handleReplayTutorial = () => {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('viewedTutorials');
+    }
+    setShowSearchDropdown(false);
+    setShowBackgroundMenu(false);
+    setShowIconsMenu(false);
+    startDriver(selectedAnime ? createAnimeControlsDriver() : createMainDriver());
+  };
+
 
   // Obtener token
   const { data: session, status } = useSession();
@@ -742,11 +752,11 @@ export default function DragAndDropPerfil() {
 
       {/* Los iconos ahora se muestran en el menú desplegable */}
 
-      <div className="flex flex-col items-start gap-4">
+      <div className="flex flex-col items-start gap-4 pb-2">
       <Backlight blur={10} className="w-full">
         {isLoading ? (<div
           ref={perfilRef}
-          className="relative touch-none w-full justify-center items-center"
+          className="relative touch-none w-full justify-center items-center rounded-lg overflow-hidden"
           style={{
             aspectRatio: "2/1",
             backgroundSize: "cover",
@@ -765,7 +775,7 @@ export default function DragAndDropPerfil() {
         ) : (
           <div
             ref={perfilRef}
-            className="relative touch-none w-full"
+            className="relative touch-none w-full rounded-lg overflow-hidden"
             id="draw-card"
             style={{
               aspectRatio: "2/1",
@@ -781,6 +791,7 @@ export default function DragAndDropPerfil() {
               src={bgImage}
               fill
               unoptimized
+              className="rounded-lg"
             />
             {/* Iconos */}
             {perfilItems.map((item) => (
@@ -887,45 +898,54 @@ export default function DragAndDropPerfil() {
       <div id="card-buttons" className="relative flex flex-col gap-2">
         {/* Input de búsqueda - solo visible cuando no hay anime seleccionado */}
         {!selectedAnime && (
-          <div id="anime-search" className="relative" ref={searchInputRef}>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => handleSearchAnime(e.target.value)}
-              placeholder="Buscar anime..."
-              className="w-full p-2 bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded-lg text-neutral-900 dark:text-white"
-            />
-            {isSearching && (
-              <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                <div className="w-4 h-4 border-2 border-neutral-300 border-t-neutral-600 rounded-full animate-spin" />
-              </div>
-            )}
+          <>
+            <div id="anime-search" className="relative" ref={searchInputRef}>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => handleSearchAnime(e.target.value)}
+                placeholder="Buscar anime..."
+                className="w-full p-2 bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded-lg text-neutral-900 dark:text-white"
+              />
+              {isSearching && (
+                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                  <div className="w-4 h-4 border-2 border-neutral-300 border-t-neutral-600 rounded-full animate-spin" />
+                </div>
+              )}
 
-            {/* Dropdown de resultados */}
-            {showSearchDropdown && animeResults.length > 0 && (
-              <div className="absolute z-50 w-full mt-1 bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                {animeResults.map((anime) => (
-                  <div
-                    key={anime.id}
-                    className="flex items-center gap-3 p-2 cursor-pointer hover:bg-neutral-200 dark:hover:bg-neutral-700"
-                    onClick={() => handleSelectAnime(anime)}
-                  >
-                    {/* {anime.poster && (
-                      <Image
-                        src={anime.poster}
-                        alt={anime.title}
-                        width={40}
-                        height={60}
-                        className="object-cover rounded"
-                        unoptimized
-                      />
-                    )} */}
-                    <span className="text-sm text-neutral-700 dark:text-neutral-200">{anime.title}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+              {/* Dropdown de resultados */}
+              {showSearchDropdown && animeResults.length > 0 && (
+                <div className="absolute z-50 w-full mt-1 bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                  {animeResults.map((anime) => (
+                    <div
+                      key={anime.id}
+                      className="flex items-center gap-3 p-2 cursor-pointer hover:bg-neutral-200 dark:hover:bg-neutral-700"
+                      onClick={() => handleSelectAnime(anime)}
+                    >
+                      {/* {anime.poster && (
+                        <Image
+                          src={anime.poster}
+                          alt={anime.title}
+                          width={40}
+                          height={60}
+                          className="object-cover rounded"
+                          unoptimized
+                        />
+                      )} */}
+                      <span className="text-sm text-neutral-700 dark:text-neutral-200">{anime.title}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={handleReplayTutorial}
+              className="self-start text-xs text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200 underline underline-offset-2 transition-colors cursor-pointer"
+            >
+              ¿Necesitas ayuda? Ver guía de uso
+            </button>
+          </>
         )}
 
         {/* Botones Fondos e Iconos - visibles cuando hay anime seleccionado */}
