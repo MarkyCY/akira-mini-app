@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from "react";
 import { Rnd } from "react-rnd";
 import Image from 'next/image';
 import Cookies from "js-cookie";
+import { AnimatePresence, motion } from "framer-motion";
+import { Check, HelpCircle, Image as ImageIcon, Search, Sparkles, X } from "lucide-react";
 
 import { driver } from "driver.js";
 // @ts-ignore
@@ -235,7 +237,7 @@ export default function DragAndDropPerfil() {
             {
               element: selector, popover: {
                 title: 'Cambiar el tamaño',
-                description: 'Toca el icono para seleccionarlo (verás un borde punteado) y arrastra sus bordes o esquinas para ajustar su tamaño.',
+                description: 'Toca el icono para seleccionarlo y arrastra las esquinas blancas para ajustar su tamaño.',
                 nextBtnText: 'Siguiente',
                 prevBtnText: 'Anterior',
               }
@@ -243,7 +245,7 @@ export default function DragAndDropPerfil() {
             {
               element: selector, popover: {
                 title: 'Eliminar',
-                description: 'Si quieres quitarlo, haz doble clic o doble toque rápido sobre el icono.',
+                description: 'Pulsa la × de la esquina del icono o haz doble toque rápido para quitarlo.',
                 prevBtnText: 'Anterior',
                 doneBtnText: 'Finalizar'
               }
@@ -337,6 +339,7 @@ export default function DragAndDropPerfil() {
   const [animeIcons, setAnimeIcons] = useState<{ id: string; link: string; width: number; height: number }[]>([]);
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
 
   // Variables para detección de doble toque en móviles
   const touchTimeouts = useRef<{ [key: string]: NodeJS.Timeout }>({});
@@ -355,9 +358,10 @@ export default function DragAndDropPerfil() {
 
   const handleSearchAnime = async (query: string) => {
     setSearchQuery(query);
-    if (query.length < 2) {
+    if (query.trim().length < 2) {
       setAnimeResults([]);
       setShowSearchDropdown(false);
+      setHasSearched(false);
       return;
     }
 
@@ -371,10 +375,13 @@ export default function DragAndDropPerfil() {
         const results = await searchAnimeFanart(query);
         const filtered = results.filter((anime) => parseInt(anime.image_count) > 1);
         setAnimeResults(filtered);
-        setShowSearchDropdown(filtered.length > 0);
+        setHasSearched(true);
+        setShowSearchDropdown(true);
       } catch (error) {
         console.error("Error searching anime:", error);
         setAnimeResults([]);
+        setHasSearched(true);
+        setShowSearchDropdown(true);
       } finally {
         setIsSearching(false);
       }
@@ -406,6 +413,7 @@ export default function DragAndDropPerfil() {
     setSelectedAnime(null);
     setSearchQuery("");
     setAnimeResults([]);
+    setHasSearched(false);
     setAnimeBackgrounds([]);
     setAnimeIcons([]);
     setShowBackgroundMenu(false);
@@ -446,12 +454,22 @@ export default function DragAndDropPerfil() {
       }
 
       // Cerrar menú de fondos si está abierto y se hace clic fuera
-      if (backgroundMenuRef.current && !backgroundMenuRef.current.contains(event.target as Node) && showBackgroundMenu) {
+      if (
+        backgroundMenuRef.current &&
+        !backgroundMenuRef.current.contains(event.target as Node) &&
+        !target.closest('#change-background, #show-icons') &&
+        showBackgroundMenu
+      ) {
         setShowBackgroundMenu(false);
       }
 
       // Cerrar menú de iconos si está abierto y se hace clic fuera
-      if (iconsMenuRef.current && !iconsMenuRef.current.contains(event.target as Node) && showIconsMenu) {
+      if (
+        iconsMenuRef.current &&
+        !iconsMenuRef.current.contains(event.target as Node) &&
+        !target.closest('#change-background, #show-icons') &&
+        showIconsMenu
+      ) {
         setShowIconsMenu(false);
       }
     };
@@ -722,12 +740,40 @@ export default function DragAndDropPerfil() {
   // };
 
   return (
-    <div className="flex flex-col gap-2 p-4 w-full h-auto max-w-sm bg-white border border-gray-200 rounded-lg shadow sm:p-6 dark:bg-neutral-900 dark:border-neutral-900">
-      <div className="flex justify-between">
-        <h5 className="text-base pb-3 font-semibold text-gray-900 md:text-xl dark:text-white">
-          Tarjeta Personalizable
-        </h5>
-        <SaveIcon className={`${isSaving ? "animate-pulse text-neutral-200" : saved ? "text-emerald-400/70" : "text-neutral-400"} save-icon`} />
+    <div className="flex flex-col gap-3 p-4 w-full h-auto max-w-sm bg-white border border-black/10 rounded-2xl shadow-sm sm:p-5 dark:bg-neutral-900 dark:border-white/10">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col gap-0.5 min-w-0">
+          <h5 className="text-base font-semibold tracking-tight text-gray-900 md:text-lg dark:text-white truncate">
+            Tarjeta Personalizable
+          </h5>
+          <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+            {perfilItems.length} / {MAX_ITEMS} iconos en la tarjeta
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div
+            className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[11px] font-medium border transition-colors save-icon ${
+              isSaving
+                ? "bg-neutral-100 text-neutral-600 border-black/10 animate-pulse dark:bg-neutral-800 dark:text-neutral-200 dark:border-white/10"
+                : saved
+                  ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400"
+                  : "bg-neutral-100/70 text-neutral-500 border-transparent dark:bg-neutral-800/70 dark:text-neutral-400"
+            }`}
+            title={isSaving ? "Guardando cambios..." : saved ? "Cambios guardados" : "Guardado automático"}
+          >
+            <SaveIcon className="w-3.5 h-3.5" />
+            <span>{isSaving ? "Guardando..." : saved ? "Guardado" : "Auto"}</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleReplayTutorial}
+            aria-label="Ver guía de uso"
+            title="Ver guía de uso"
+            className="inline-flex items-center justify-center size-7 rounded-full border border-black/10 bg-neutral-100/70 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/70 dark:border-white/10 dark:bg-neutral-800/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-neutral-700/70 transition-colors"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
       {/* <div className="flex flex-col md:flex-row gap-4">
         <div className="flex gap-2 items-center">
@@ -752,11 +798,11 @@ export default function DragAndDropPerfil() {
 
       {/* Los iconos ahora se muestran en el menú desplegable */}
 
-      <div className="flex flex-col items-start gap-4 pb-2">
+      <div className="flex flex-col items-start gap-4 pb-1">
       <Backlight blur={10} className="w-full">
         {isLoading ? (<div
           ref={perfilRef}
-          className="relative touch-none w-full justify-center items-center rounded-lg overflow-hidden"
+          className="relative touch-none w-full justify-center items-center rounded-xl overflow-hidden ring-1 ring-inset ring-black/10 dark:ring-white/10"
           style={{
             aspectRatio: "2/1",
             backgroundSize: "cover",
@@ -775,7 +821,7 @@ export default function DragAndDropPerfil() {
         ) : (
           <div
             ref={perfilRef}
-            className="relative touch-none w-full rounded-lg overflow-hidden"
+            className="relative touch-none w-full rounded-xl overflow-hidden ring-1 ring-inset ring-black/10 dark:ring-white/10 shadow-sm"
             id="draw-card"
             style={{
               aspectRatio: "2/1",
@@ -791,7 +837,7 @@ export default function DragAndDropPerfil() {
               src={bgImage}
               fill
               unoptimized
-              className="rounded-lg"
+              className="rounded-xl object-cover"
             />
             {/* Iconos */}
             {perfilItems.map((item) => (
@@ -867,10 +913,29 @@ export default function DragAndDropPerfil() {
                     <h3 className="flex text-center justify-center items-center text-xl text-white">Solen&apos;ya</h3>
                   )}
                   {!item.isFixed && selectedItemId === item.id && (
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-sm border-2 border-dashed border-white/90 shadow-[0_0_2px_rgba(0,0,0,0.9)]"
-                    />
+                    <>
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 rounded-md border-[1.5px] border-dashed border-white/90 shadow-[0_0_3px_rgba(0,0,0,0.85)]"
+                      >
+                        <span className="absolute -top-1 -left-1 size-2 rounded-full bg-white shadow" />
+                        <span className="absolute -bottom-1 -left-1 size-2 rounded-full bg-white shadow" />
+                        <span className="absolute -bottom-1 -right-1 size-2 rounded-full bg-white shadow" />
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Eliminar icono"
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onTouchStart={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          eliminarItem(item.id);
+                        }}
+                        className="absolute -top-2 -right-2 z-20 flex size-5 items-center justify-center rounded-full bg-neutral-900/90 text-white ring-1 ring-white/80 shadow-md hover:bg-red-500 transition-colors"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </>
                   )}
                 </div>
               </Rnd>
@@ -895,195 +960,295 @@ export default function DragAndDropPerfil() {
           Limpiar todo
         </button> */}
       </div>
-      <div id="card-buttons" className="relative flex flex-col gap-2">
+      <div id="card-buttons" className="relative flex flex-col gap-2.5">
         {/* Input de búsqueda - solo visible cuando no hay anime seleccionado */}
         {!selectedAnime && (
           <>
             <div id="anime-search" className="relative" ref={searchInputRef}>
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => handleSearchAnime(e.target.value)}
+                onFocus={() => {
+                  if (hasSearched && searchQuery.trim().length >= 2) {
+                    setShowSearchDropdown(true);
+                  }
+                }}
                 placeholder="Buscar anime..."
-                className="w-full p-2 bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded-lg text-neutral-900 dark:text-white"
+                className="w-full py-2.5 pl-9 pr-9 text-sm bg-neutral-100/80 dark:bg-neutral-800/70 border border-black/10 dark:border-white/10 rounded-lg text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black/15 dark:focus:ring-white/20 transition"
               />
               {isSearching && (
                 <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                  <div className="w-4 h-4 border-2 border-neutral-300 border-t-neutral-600 rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-neutral-300 border-t-neutral-700 dark:border-neutral-600 dark:border-t-neutral-200 rounded-full animate-spin" />
                 </div>
               )}
 
               {/* Dropdown de resultados */}
-              {showSearchDropdown && animeResults.length > 0 && (
-                <div className="absolute z-50 w-full mt-1 bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                  {animeResults.map((anime) => (
-                    <div
-                      key={anime.id}
-                      className="flex items-center gap-3 p-2 cursor-pointer hover:bg-neutral-200 dark:hover:bg-neutral-700"
-                      onClick={() => handleSelectAnime(anime)}
-                    >
-                      {/* {anime.poster && (
-                        <Image
-                          src={anime.poster}
-                          alt={anime.title}
-                          width={40}
-                          height={60}
-                          className="object-cover rounded"
-                          unoptimized
-                        />
-                      )} */}
-                      <span className="text-sm text-neutral-700 dark:text-neutral-200">{anime.title}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <AnimatePresence>
+                {showSearchDropdown && (animeResults.length > 0 || (hasSearched && !isSearching)) && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute z-50 w-full mt-1.5 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-xl border border-black/10 dark:border-white/10 rounded-lg shadow-xl max-h-60 overflow-y-auto divide-y divide-black/5 dark:divide-white/5"
+                  >
+                    {animeResults.length > 0 ? (
+                      animeResults.map((anime) => (
+                        <div
+                          key={anime.id}
+                          className="flex items-center gap-3 p-2.5 cursor-pointer hover:bg-neutral-100 dark:hover:bg-white/5 transition-colors"
+                          onClick={() => handleSelectAnime(anime)}
+                        >
+                          {anime.poster ? (
+                            <Image
+                              src={anime.poster}
+                              alt={anime.title}
+                              width={32}
+                              height={48}
+                              className="w-8 h-12 object-cover rounded shrink-0 ring-1 ring-black/10 dark:ring-white/10"
+                              unoptimized
+                            />
+                          ) : (
+                            <div className="w-8 h-12 rounded bg-neutral-200 dark:bg-neutral-800 flex items-center justify-center shrink-0">
+                              <ImageIcon className="w-3.5 h-3.5 text-neutral-400" />
+                            </div>
+                          )}
+                          <div className="flex flex-col min-w-0 flex-1">
+                            <span className="text-sm font-medium text-neutral-800 dark:text-neutral-100 truncate">
+                              {anime.title}
+                            </span>
+                            <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                              {anime.image_count} recursos
+                            </span>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="p-3 text-center text-xs text-neutral-500 dark:text-neutral-400">
+                        No encontramos fondos ni iconos para este anime.
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
-            <button
-              type="button"
-              onClick={handleReplayTutorial}
-              className="self-start text-xs text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200 underline underline-offset-2 transition-colors cursor-pointer"
-            >
-              ¿Necesitas ayuda? Ver guía de uso
-            </button>
           </>
         )}
 
         {/* Botones Fondos e Iconos - visibles cuando hay anime seleccionado */}
         {selectedAnime && (
-          <div className="flex gap-2">
-            <button
-              id="change-background"
-              className="p-2 bg-neutral-200/10 border border-neutral-500/25 rounded-lg text-neutral-700 dark:text-neutral-100 w-full"
-              onClick={() => {
-                setShowBackgroundMenu(!showBackgroundMenu)
-                setShowIconsMenu(false)
-              }}
-            >
-              Fondos
-            </button>
-            <button
-              id="show-icons"
-              className="p-2 bg-neutral-200/10 border border-neutral-500/25 rounded-lg text-neutral-700 dark:text-neutral-100 w-full"
-              onClick={() => {
-                setShowIconsMenu(!showIconsMenu)
-                setShowBackgroundMenu(false)
-              }}
-            >
-              Iconos
-            </button>
-            <button
-              id="clear-anime"
-              onClick={handleClearSearch}
-              className="p-2 w-20 bg-neutral-200/10 border border-neutral-500/25 rounded-lg text-neutral-700 dark:text-neutral-100"
-            >
-              <XIcon/>
-            </button>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-neutral-100/70 dark:bg-white/5 border border-black/5 dark:border-white/5">
+              {selectedAnime.poster && (
+                <Image
+                  src={selectedAnime.poster}
+                  alt={selectedAnime.title}
+                  width={20}
+                  height={28}
+                  className="w-5 h-7 object-cover rounded-sm shrink-0"
+                  unoptimized
+                />
+              )}
+              <span className="text-xs font-medium text-neutral-700 dark:text-neutral-200 truncate flex-1">
+                {selectedAnime.title}
+              </span>
+              <span className="text-[10px] text-neutral-500 dark:text-neutral-400 shrink-0">
+                {animeBackgrounds.length} fondos · {animeIcons.length} iconos
+              </span>
+            </div>
+
+            <div className="flex gap-2 items-center">
+              <div className="flex flex-1 gap-1 p-1 rounded-lg bg-neutral-100 dark:bg-neutral-800/80 border border-black/10 dark:border-white/10">
+                <button
+                  id="change-background"
+                  type="button"
+                  className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-sm font-medium rounded-md transition-all ${
+                    showBackgroundMenu
+                      ? "bg-white text-neutral-900 shadow-sm dark:bg-neutral-900 dark:text-white ring-1 ring-black/5 dark:ring-white/10"
+                      : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+                  }`}
+                  onClick={() => {
+                    setShowBackgroundMenu(!showBackgroundMenu);
+                    setShowIconsMenu(false);
+                  }}
+                >
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  <span>Fondos</span>
+                </button>
+                <button
+                  id="show-icons"
+                  type="button"
+                  className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-sm font-medium rounded-md transition-all ${
+                    showIconsMenu
+                      ? "bg-white text-neutral-900 shadow-sm dark:bg-neutral-900 dark:text-white ring-1 ring-black/5 dark:ring-white/10"
+                      : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+                  }`}
+                  onClick={() => {
+                    setShowIconsMenu(!showIconsMenu);
+                    setShowBackgroundMenu(false);
+                  }}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Iconos</span>
+                </button>
+              </div>
+              <button
+                id="clear-anime"
+                type="button"
+                aria-label="Cambiar de anime"
+                title="Cambiar de anime"
+                onClick={handleClearSearch}
+                className="shrink-0 size-10 inline-flex items-center justify-center rounded-lg bg-neutral-100 hover:bg-neutral-200/80 dark:bg-neutral-800/80 dark:hover:bg-neutral-700/80 border border-black/10 dark:border-white/10 text-neutral-600 dark:text-neutral-300 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         )}
 
         {/* Menú de fondos del anime */}
-        {showBackgroundMenu && selectedAnime && animeBackgrounds.length > 0 && (
-          <div
-            id="background-menu"
-            ref={backgroundMenuRef}
-            className={`absolute ${isDriverActive ? 'z-50' : 'z-10'} p-2 bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-lg w-full max-h-60 overflow-x-auto`}
-          >
-            <div id="background-list" className="grid grid-flow-col grid-rows-2 auto-cols-max gap-2">
-              {animeBackgrounds.map((bg) => (
-                <div
-                  key={bg.id}
-                  className="relative w-16 h-16 cursor-pointer hover:opacity-80 transition-opacity background-img"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setBgImage(getCloudinaryUrl(bg.link));
-                  }}
-                >
-                  <Image
-                    src={getCloudinaryUrl(bg.link)}
-                    alt={`background-${bg.id}`}
-                    fill
-                    unoptimized
-                    className="object-cover rounded-md"
-                  />
+        <AnimatePresence>
+          {showBackgroundMenu && selectedAnime && animeBackgrounds.length > 0 && (
+            <motion.div
+              id="background-menu"
+              ref={backgroundMenuRef}
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.18 }}
+              className={`overflow-hidden ${isDriverActive ? 'z-50 relative' : 'z-10 relative'}`}
+            >
+              <div className="p-2.5 bg-white/90 dark:bg-neutral-800/70 backdrop-blur-xl border border-black/10 dark:border-white/10 rounded-lg max-h-60 overflow-x-auto">
+                <div id="background-list" className="grid grid-flow-col grid-rows-2 auto-cols-max gap-2">
+                  {animeBackgrounds.map((bg) => {
+                    const bgUrl = getCloudinaryUrl(bg.link);
+                    const isActive = bgImage === bgUrl;
+                    return (
+                      <div
+                        key={bg.id}
+                        className={`relative w-20 h-14 cursor-pointer rounded-md overflow-hidden transition-all background-img ${
+                          isActive
+                            ? "ring-2 ring-emerald-400 shadow-sm"
+                            : "hover:opacity-85 ring-1 ring-black/10 dark:ring-white/10"
+                        }`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setBgImage(bgUrl);
+                        }}
+                      >
+                        <Image
+                          src={bgUrl}
+                          alt={`background-${bg.id}`}
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
+                        {isActive && (
+                          <span className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-emerald-500 text-white shadow">
+                            <Check className="w-2.5 h-2.5" />
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Menú de iconos del anime */}
-        {showIconsMenu && selectedAnime && animeIcons.length > 0 && (
-          <div
-            id="icons-list-father"
-            ref={iconsMenuRef}
-            className={`absolute ${isDriverActive ? 'z-50' : 'z-10'} p-3 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-lg w-full max-h-60 overflow-y-auto`}
-          >
-            <div id="icons-list" className="grid grid-cols-2 gap-2">
-              {animeIcons.map((icon) => {
-                const count = countBySrc(icon.link);
-                const isMaxed = count >= 1 || perfilItems.length >= MAX_ITEMS;
-                const maxH = 100;
-                const previewScale = icon.height > maxH ? maxH / icon.height : 1;
-                const displayW = Math.round(icon.width * previewScale);
-                const displayH = Math.round(icon.height * previewScale);
-                return (
-                  <div
-                    key={icon.id}
-                    className="flex h-[100px] w-full items-center justify-center"
-                  >
-                    <Image
-                      src={getCloudinaryUrl(icon.link, displayW * 2, displayH * 2)}
-                      width={displayW}
-                      height={displayH}
-                      alt={`icon-${icon.id}`}
-                      unoptimized
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (isMaxed) return;
+        <AnimatePresence>
+          {showIconsMenu && selectedAnime && animeIcons.length > 0 && (
+            <motion.div
+              id="icons-list-father"
+              ref={iconsMenuRef}
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.18 }}
+              className={`overflow-hidden ${isDriverActive ? 'z-50 relative' : 'z-10 relative'}`}
+            >
+              <div className="p-2.5 bg-white/90 dark:bg-neutral-800/70 backdrop-blur-xl border border-black/10 dark:border-white/10 rounded-lg max-h-60 overflow-y-auto">
+                <div id="icons-list" className="grid grid-cols-2 gap-2">
+                  {animeIcons.map((icon) => {
+                    const count = countBySrc(icon.link);
+                    const isUsed = count >= 1;
+                    const isCardFull = perfilItems.length >= MAX_ITEMS;
+                    const isMaxed = isUsed || isCardFull;
+                    const maxH = 88;
+                    const previewScale = icon.height > maxH ? maxH / icon.height : 1;
+                    const displayW = Math.round(icon.width * previewScale);
+                    const displayH = Math.round(icon.height * previewScale);
+                    return (
+                      <div
+                        key={icon.id}
+                        className={`relative flex h-[96px] w-full items-center justify-center rounded-lg border border-black/5 dark:border-white/5 bg-neutral-100/60 dark:bg-neutral-900/50 p-2 transition-colors ${
+                          isMaxed ? "" : "hover:bg-neutral-200/70 dark:hover:bg-white/10 cursor-pointer"
+                        }`}
+                      >
+                        <Image
+                          src={getCloudinaryUrl(icon.link, displayW * 2, displayH * 2)}
+                          width={displayW}
+                          height={displayH}
+                          alt={`icon-${icon.id}`}
+                          unoptimized
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (isMaxed) return;
 
-                        const rect = perfilRef.current?.getBoundingClientRect();
-                        const id = Date.now().toString();
-                        // El tamaño inicial debe respetar la tarjeta. De otro modo Rnd
-                        // solo lo ajusta después de que el usuario intenta redimensionarlo.
-                        const maxWidth = Math.min(MAX_SIZE, rect?.width ?? MAX_SIZE);
-                        const maxHeight = Math.min(MAX_SIZE, rect?.height ?? MAX_SIZE);
-                        const scale = Math.min(
-                          1,
-                          maxWidth / icon.width,
-                          maxHeight / icon.height
-                        );
-                        const newWidth = icon.width * scale;
-                        const newHeight = icon.height * scale;
+                            const rect = perfilRef.current?.getBoundingClientRect();
+                            const id = Date.now().toString();
+                            // El tamaño inicial debe respetar la tarjeta. De otro modo Rnd
+                            // solo lo ajusta después de que el usuario intenta redimensionarlo.
+                            const maxWidth = Math.min(MAX_SIZE, rect?.width ?? MAX_SIZE);
+                            const maxHeight = Math.min(MAX_SIZE, rect?.height ?? MAX_SIZE);
+                            const scale = Math.min(
+                              1,
+                              maxWidth / icon.width,
+                              maxHeight / icon.height
+                            );
+                            const newWidth = icon.width * scale;
+                            const newHeight = icon.height * scale;
 
-                        const newItem = {
-                          id,
-                          src: icon.link,
-                          x: 0,
-                          y: 0,
-                          width: newWidth,
-                          height: newHeight,
-                          rotation: 0,
-                        };
+                            const newItem = {
+                              id,
+                              src: icon.link,
+                              x: 0,
+                              y: 0,
+                              width: newWidth,
+                              height: newHeight,
+                              rotation: 0,
+                            };
 
-                        const newItems = [...perfilItems, newItem];
-                        console.log("Agregando nuevo item:", newItem);
-                        setPerfilItems(newItems);
-                        setSelectedItemId(id);
+                            const newItems = [...perfilItems, newItem];
+                            console.log("Agregando nuevo item:", newItem);
+                            setPerfilItems(newItems);
+                            setSelectedItemId(id);
 
-                        if (!isTutorialViewed('dragIcnDriver')) {
-                          setTimeout(() => {
-                            startDriver(createDragIcn(id));
-                          }, 150);
-                        }
-                      }}
-                      className={`max-h-full max-w-full cursor-pointer rounded-md object-contain ${isMaxed ? "opacity-30 pointer-events-none" : ""} icon-img`}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
+                            if (!isTutorialViewed('dragIcnDriver')) {
+                              setTimeout(() => {
+                                startDriver(createDragIcn(id));
+                              }, 150);
+                            }
+                          }}
+                          className={`max-h-full max-w-full cursor-pointer rounded-md object-contain ${isMaxed ? "opacity-30 pointer-events-none" : ""} icon-img`}
+                        />
+                        {isMaxed && (
+                          <span className="pointer-events-none absolute bottom-1.5 right-1.5 rounded-full bg-neutral-900/80 px-1.5 py-0.5 text-[10px] font-medium text-white dark:bg-white/15">
+                            {isUsed ? "En uso" : "Límite"}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
       {/* <div className="mt-4 w-full max-w-4xl">
         <h2 className="text-lg font-semibold mb-2">Datos del Perfil (JSON)</h2>
